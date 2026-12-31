@@ -43,7 +43,15 @@ function check(token,required){return blockers(token,required).length===0}
 async function api(path,options){
  const res=await fetch('https://open.feishu.cn/open-apis/'+path,{...options,redirect:'error',signal:AbortSignal.timeout(12000)})
  const data=await res.json()
- if(!res.ok||Number(data.code||0)!==0||data.error)throw Error(String(Number(data.code)||res.status))
+ if(!res.ok||Number(data.code||0)!==0||data.error){
+  const err=Error(String(Number(data.code)||res.status))
+  if(err.message==='99992402'){
+   const fields=['start_time','end_time','time_range','query','chat_type','from_types','page_size']
+   const detail=JSON.stringify([data.error?.field_violations,data.msg])
+   err.fields=fields.filter(f=>detail.includes(f)).join(',')||'字段未指明'
+  }
+  throw err
+ }
  return data
 }
 async function probe(hit,before,headers,call){
@@ -80,16 +88,18 @@ async function runRead(session,token,call){
   const headers={Authorization:'Bearer '+token.access_token}
   const results=[]
   for(const chat_type of ['p2p','group']){
-   const time_range={start_time:new Date((session.before-27*86400)*1000).toISOString(),end_time:new Date(session.before*1000).toISOString()}
+   const time=seconds=>new Date((seconds+28800)*1000).toISOString().slice(0,19)+'+08:00'
+   const time_range={start_time:time(session.before-27*86400),end_time:time(session.before)}
    const body=JSON.stringify({query:'',filter:{chat_type,from_types:['user'],time_range}})
    try{
     const {data}=await call('im/v1/messages/search?page_size=1',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body})
     const list=data.items??data.message_ids
-    const id=list?.[0]?.message_id??list?.[0]?.id??list?.[0]
+    const id=list?.[0]?.meta_data?.message_id??list?.[0]?.message_id??list?.[0]?.id??list?.[0]
     const status=Array.isArray(list)&&!list.length?'EMPTY':typeof id==='string'&&/^om_[a-zA-Z0-9_-]+$/.test(id)?await probe(id,session.before,headers,call):'UNKNOWN'
     results.push(chat_type+' '+status)
     if(status.includes('STOP')&&!status.endsWith('232034'))return results.join(' ｜ ')
    }catch(e){
+    if(e.message==='99992402'){results.push(chat_type+' 参数错误 99992402 '+(e.fields||''));continue}
     results.push(chat_type+' 搜索失败 '+(/^\d+$/.test(e.message)?e.message:'响应异常'))
     if(e.message!=='232034')return results.join(' ｜ ')
    }

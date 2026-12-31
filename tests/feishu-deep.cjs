@@ -51,7 +51,7 @@ const assert=require('node:assert/strict')
  if(path.includes('minutes/search'))return {data:{items:[]}}
  if(path.startsWith('im/v1/messages/search')){
   const b=JSON.parse(opts.body);assert.equal(b.query,'');types.push(b.filter.chat_type)
-  return {data:{items:[{message_id:'om_x'}]}}
+  assert(b.filter.time_range.start_time.endsWith('+08:00'));return {data:{items:[{meta_data:{message_id:'om_x'}}]}}
  }
  return {data:{items:[{message_id:path.includes('?')?'om_y':'om_x',chat_id:'oc_x',body:{content:'test'},create_time:path.includes('?')?'1700000000000':'1710000000000'}]}}
  })
