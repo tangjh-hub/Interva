@@ -4,10 +4,21 @@ const {modules}=require('./feishu-check.cjs')
 const origin='http://127.0.0.1:18763',redirect=origin+'/callback'
 const scopes={search:['search:message'],chats:modules.chats,p2p:modules.p2p,group:modules.group,summary:['minutes:minutes.artifacts:read']}
 const random=()=>crypto.randomBytes(32).toString('base64url')
-function check(token,required){
+function blockers(token,required){
  const got=new Set(String(token.scope||'').split(/[ ,]+/).filter(Boolean))
- return !!token.access_token&&!token.refresh_token&&required.every(s=>got.has(s))&&[...got].every(s=>required.includes(s)||s==='auth:user.id:read')
+ const reasons=[]
+ if(!token.access_token)reasons.push('未返回访问令牌')
+ if(token.refresh_token)reasons.push('含刷新令牌')
+ if(got.has('offline_access'))reasons.push('含离线权限')
+ if(!got.size)reasons.push('未返回权限清单')
+ else if(required.some(s=>!got.has(s)))reasons.push('缺少所需权限')
+ const extra=[...got].filter(s=>!required.includes(s)&&s!=='auth:user.id:read'&&s!=='offline_access')
+ const known=extra.filter(s=>modules.chats.includes(s))
+ if(known.length)reasons.push('附带未请求的聊天只读权限 '+known.length+' 项')
+ if(extra.length>known.length)reasons.push('其他未获准权限 '+(extra.length-known.length)+' 项')
+ return reasons
 }
+function check(token,required){return blockers(token,required).length===0}
 async function api(path,options){
  const res=await fetch('https://open.feishu.cn/open-apis/'+path,{...options,redirect:'error',signal:AbortSignal.timeout(12000)})
  const data=await res.json()
@@ -17,7 +28,8 @@ async function api(path,options){
 async function verify(session,code,call=api){
  const {kind,target,verifier,client_id,client_secret}=session
  const token=await call('authen/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id,client_secret,redirect_uri:redirect,code,code_verifier:verifier})})
- if(!check(token,scopes[kind]))return 'BLOCK · 返回权限缺失、越界或含离线授权，已停止'
+ const reasons=blockers(token,scopes[kind])
+ if(reasons.length)return 'BLOCK · '+reasons.join('、')+'，已停止'
  if(kind==='search'){
   const results=[]
   for(const chat_type of ['p2p_chat','group_chat']){

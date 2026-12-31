@@ -36,5 +36,10 @@ const {verify,scopes}=require('../tools/feishu-native.cjs')
   assert.equal(result,'p2p '+(history?'历史消息':'会话列表')+' STOP · 232034')
   assert.equal(calls.length,history?3:2)
  }
- console.log('PASS OAuth 27')
+ for(const [patch,reason] of [[{access_token:''},'未返回访问令牌'],[{scope:''},'未返回权限清单'],[{scope:'search:message im:chat:read'},'聊天只读'],[{scope:'search:message im:message:update'},'其他未获准'],[{refresh_token:'secret'},'含刷新令牌'],[{scope:'search:message offline_access'},'含离线权限'],[{scope:'auth:user.id:read'},'缺少所需权限']]){
+  let calls=0
+  const result=await verify({kind:'search'},'mock',async()=>{calls++;return {access_token:'secret',scope:'search:message',...patch}})
+  assert.equal(calls,1);assert(result.includes(reason));assert(!result.includes('secret'))
+ }
+ console.log('PASS OAuth 34')
 })()
