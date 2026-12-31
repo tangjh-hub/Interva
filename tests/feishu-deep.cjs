@@ -17,3 +17,14 @@ const assert=require('node:assert/strict')
  }
  console.log('PASS deep')
 })()
+;(async()=>{
+ const r=await verify({kind:'search',deep:true,combined:true,before:1800000000,target:'test'},'mock',async path=>{
+ if(path.includes('oauth/token'))return {access_token:'mock',scope:[...scopes.chats,...scopes.search,'minutes:minutes.search:read','minutes:minutes.artifacts:read'].join(' ')}
+ if(path.startsWith('search/'))return {data:{items:[]}}
+ if(path.includes('minutes/search'))return {data:{items:[{token:'sample'}]}}
+ assert.equal(path,'minutes/v1/minutes/sample/artifacts')
+ return {data:{summary:'private'}}
+ })
+ assert.equal(r,'p2p_chat EMPTY ｜ group_chat EMPTY ｜ SUMMARY_OK')
+ console.log('PASS combined')
+})()

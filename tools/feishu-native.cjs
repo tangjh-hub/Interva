@@ -3,6 +3,26 @@ const http=require('node:http'),crypto=require('node:crypto')
 const {modules}=require('./feishu-check.cjs')
 const origin='http://127.0.0.1:18763',redirect=origin+'/callback'
 const scopes={search:['search:message'],chats:modules.chats,p2p:modules.p2p,group:modules.group,summary:['minutes:minutes.artifacts:read']}
+const minutes=['minutes:minutes.search:read','minutes:minutes.artifacts:read']
+const requiredFor=(kind,deep,combined)=>deep?[...modules.chats,...scopes.search,...(combined?minutes:[])]:scopes[kind]
+async function minuteProbe(headers,call,before){
+ let end=before*1000
+ for(let i=0;i<3;i++){
+  const start=end-27*86400000
+  const body=JSON.stringify({filter:{create_time:{start_time:new Date(start).toISOString(),end_time:new Date(end).toISOString()}},sorter:'create_time_desc'})
+  const result=await call('minutes/v1/minutes/search?page_size=1',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body})
+  const items=result.data?.items
+  if(!Array.isArray(items))return 'MINUTES_UNKNOWN'
+  if(items.length){
+   const token=items[0].token
+   if(!/^[a-zA-Z0-9_-]+$/.test(token||''))return 'MINUTES_NO_TOKEN'
+   const d=await call('minutes/v1/minutes/'+token+'/artifacts',{headers})
+   return typeof d.data?.summary==='string'&&d.data.summary.trim()?'SUMMARY_OK':'SUMMARY_EMPTY'
+  }
+  end=start
+ }
+ return 'MINUTES_EMPTY_81D'
+}
 const random=()=>crypto.randomBytes(32).toString('base64url')
 function blockers(token,required){
  const got=new Set(String(token.scope||'').split(/[ ,]+/).filter(Boolean))
@@ -43,7 +63,7 @@ async function probe(hit,before,headers,call){
 async function verify(session,code,call=api){
  const {kind,target,verifier,client_id,client_secret}=session
  const token=await call('authen/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id,client_secret,redirect_uri:redirect,code,code_verifier:verifier})})
- const reasons=blockers(token,session.deep?[...modules.chats,...scopes.search]:scopes[kind])
+ const reasons=blockers(token,requiredFor(kind,session.deep,session.combined))
  if(reasons.length)return 'BLOCK · '+reasons.join('、')+'，已停止'
  if(kind==='search'){
   const results=[]
@@ -58,6 +78,10 @@ async function verify(session,code,call=api){
     continue
    }
    results.push(chat_type+' '+(!Array.isArray(hits)?'UNKNOWN':!hits.length?'EMPTY':typeof hits[0]==='string'&&hits[0].startsWith('om_')?'ID_OK':'UNKNOWN'))
+  }
+  if(session.combined&&!results.some(r=>r.includes('STOP')&&!r.endsWith('232034'))){
+   try{results.push(await minuteProbe({Authorization:'Bearer '+token.access_token},call,session.before))}
+   catch(e){results.push('妙记 STOP '+(/^\d+$/.test(e.message)?e.message:'响应异常'))}
   }
   return results.join(' ｜ ')
  }
@@ -96,11 +120,14 @@ async function history(target,before,headers,call){
  const d=await call('im/v1/messages?'+q,{headers})
  const row=d.data?.items?.[0]
  if(!row)return 'EMPTY · 无可见记录'
- if(!row.body?.content||row.deleted||row.chat_id!==target||!(Number(row.create_time)>0&&Number(row.create_time)<before*1000))return 'UNVERIFIED · 未核实授权前有效正文'
+ if(row.deleted||!row.body?.content?.trim())return 'NO_BODY'
+ if(row.chat_id&&row.chat_id!==target)return 'CHAT_MISMATCH'
+ if(!(Number(row.create_time)>0&&Number(row.create_time)<before*1000))return 'TIME_UNVERIFIED'
+ if(!row.chat_id)return 'EARLIER_BODY_OK · 响应未回显会话ID'
  return 'HISTORY_OK · 已读取指定会话一条授权前记录'
 }
 function serve(kind){
- const deep=kind==='deep'
+ const combined=kind==='combined',deep=combined||kind==='deep'
  if(deep)kind='search'
  if(!Object.hasOwn(scopes,kind))throw Error('chats | p2p | group | summary')
  const nonce=random(),state=random(),verifier=random()
@@ -114,7 +141,7 @@ function serve(kind){
   if(done)return send('本次授权已处理，请勿重复提交。',409)
   const url=new URL(req.url,origin)
   if(req.method==='GET'&&url.pathname==='/'+nonce&&!session){
-   return send('<h2>序间 · 飞书只读验证 '+state.slice(0,5)+'</h2>'+(deep?[...modules.chats,...scopes.search]:scopes[kind]).join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'><button>'+(deep?'验证单聊和群聊的正文、会话及更早历史':kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
+   return send('<h2>序间 · 飞书只读验证 '+state.slice(0,5)+'</h2>'+(requiredFor(kind,deep,combined)).join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'><button>'+(combined?'核验单聊、群聊与妙记摘要':deep?'验证单聊和群聊的正文、会话及更早历史':kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
   }
   if(req.method==='POST'){
    if(url.pathname!=='/'+nonce||session)return send('页面已过期或已提交，请使用最新验证页。',403)
@@ -124,8 +151,8 @@ function serve(kind){
    const f=new URLSearchParams(body),client_id=f.get('app')?.trim(),client_secret=f.get('secret')?.trim()
    const raw=f.get('target')?.trim()||'',target=kind==='summary'?raw.match(/\/minutes\/([a-z0-9]+)/i)?.[1]:raw
    if(!/^cli_[a-zA-Z0-9]+$/.test(client_id||'')||!client_secret||(kind==='search'?(!raw||raw.length>64):raw&&(kind==='summary'?!target:!/^oc_[a-zA-Z0-9]+$/.test(target))))return send('请返回检查应用与样本格式',400)
-   session={kind,deep,client_id,client_secret,target,verifier,before:Math.floor(Date.now()/1000)}
-   const query=new URLSearchParams({client_id,redirect_uri:redirect,state,scope:(deep?[...modules.chats,...scopes.search]:scopes[kind]).join(' '),response_type:'code',code_challenge_method:'S256',code_challenge:crypto.createHash('sha256').update(verifier).digest('base64url')})
+   session={kind,deep,combined,client_id,client_secret,target,verifier,before:Math.floor(Date.now()/1000)}
+   const query=new URLSearchParams({client_id,redirect_uri:redirect,state,scope:(requiredFor(kind,deep,combined)).join(' '),response_type:'code',code_challenge_method:'S256',code_challenge:crypto.createHash('sha256').update(verifier).digest('base64url')})
    res.writeHead(303,{Location:'https://accounts.feishu.cn/open-apis/authen/v1/authorize?'+query});return res.end()
   }
   if(req.method!=='GET'||url.pathname!=='/callback')return send('请使用最新验证页。',404)
