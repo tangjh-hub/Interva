@@ -8,7 +8,7 @@ const assert=require('node:assert/strict')
  calls++
  if(path.startsWith('search/'))return {data:{items:['om_x']}}
  const history=path.includes('?')
- if(history)assert(path.includes('end_time=80'))
+ if(history)assert(path.includes('end_time=79'))
  return {data:{items:[{message_id:history?'om_y':'om_x',chat_id:'oc_x',body:{content:'private'},create_time:history?'70000':'80000'}]}}
  })
  assert.equal(calls,extra?0:6)
