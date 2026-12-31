@@ -2,7 +2,7 @@
 const http=require('node:http'),crypto=require('node:crypto')
 const {modules}=require('./feishu-check.cjs')
 const origin='http://127.0.0.1:18763',redirect=origin+'/callback'
-const scopes={chats:modules.chats,p2p:modules.p2p,group:modules.group,summary:['minutes:minutes.artifacts:read']}
+const scopes={search:['search:message'],chats:modules.chats,p2p:modules.p2p,group:modules.group,summary:['minutes:minutes.artifacts:read']}
 const random=()=>crypto.randomBytes(32).toString('base64url')
 function check(token,required){
  const got=new Set(String(token.scope||'').split(/[ ,]+/).filter(Boolean))
@@ -18,6 +18,16 @@ async function verify(session,code,call=api){
  const {kind,target,verifier,client_id,client_secret}=session
  const token=await call('authen/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id,client_secret,redirect_uri:redirect,code,code_verifier:verifier})})
  if(!check(token,scopes[kind]))return 'BLOCK · 返回权限缺失、越界或含离线授权，已停止'
+ if(kind==='search'){
+  const results=[]
+  for(const chat_type of ['p2p_chat','group_chat']){
+   const body=JSON.stringify({query:target,chat_type,from_type:'user',end_time:String(session.before)})
+   const d=await call('search/v2/message?page_size=1',{method:'POST',headers:{Authorization:'Bearer '+token.access_token,'Content-Type':'application/json'},body})
+   const hits=d.data?.items
+   results.push(chat_type+' '+(!Array.isArray(hits)?'UNKNOWN':!hits.length?'EMPTY':typeof hits[0]==='string'&&hits[0].startsWith('om_')?'ID_OK':'UNKNOWN'))
+  }
+  return results.join(' ｜ ')
+ }
  if(kind==='chats'){
   const headers={Authorization:'Bearer '+token.access_token}
   const results=[]
@@ -68,7 +78,7 @@ function serve(kind){
   if(req.headers.host!==new URL(origin).host||done)return send('无效请求',403)
   const url=new URL(req.url,origin)
   if(req.method==='GET'&&url.pathname==='/'+nonce&&!session){
-   return send('<h2>序间 · 飞书只读验证</h2>'+scopes[kind].join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='chats'?'type=hidden':'')+' placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"><button>'+(kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
+   return send('<h2>序间 · 飞书只读验证</h2>'+scopes[kind].join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'><button>'+(kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
   }
   if(req.method==='POST'){
    if(url.pathname!=='/'+nonce||session)return send('页面已过期或已提交，请使用最新验证页。',403)
@@ -77,7 +87,7 @@ function serve(kind){
    for await(const chunk of req){body+=chunk;if(body.length>8192)return send('输入过长',400)}
    const f=new URLSearchParams(body),client_id=f.get('app')?.trim(),client_secret=f.get('secret')?.trim()
    const raw=f.get('target')?.trim()||'',target=kind==='summary'?raw.match(/\/minutes\/([a-z0-9]+)/i)?.[1]:raw
-   if(!/^cli_[a-zA-Z0-9]+$/.test(client_id||'')||!client_secret||(raw&&(kind==='summary'?!target:!/^oc_[a-zA-Z0-9]+$/.test(target))))return send('请返回检查应用与样本格式',400)
+   if(!/^cli_[a-zA-Z0-9]+$/.test(client_id||'')||!client_secret||(kind==='search'?(!raw||raw.length>64):raw&&(kind==='summary'?!target:!/^oc_[a-zA-Z0-9]+$/.test(target))))return send('请返回检查应用与样本格式',400)
    session={kind,client_id,client_secret,target,verifier,before:Math.floor(Date.now()/1000)}
    const query=new URLSearchParams({client_id,redirect_uri:redirect,state,scope:scopes[kind].join(' '),response_type:'code',code_challenge_method:'S256',code_challenge:crypto.createHash('sha256').update(verifier).digest('base64url')})
    res.writeHead(303,{Location:'https://accounts.feishu.cn/open-apis/authen/v1/authorize?'+query});return res.end()
