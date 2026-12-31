@@ -135,6 +135,13 @@ export function mount(root,opts){
    const ask=document.createElement('button');ask.textContent='询问这份文件';ask.onclick=()=>opts.ask(r)
    pane.querySelector('.readSky').append(ask)
   }
+  for(const fact of r.facts||[]){
+   const btn=document.createElement('button')
+   btn.className='labRef'
+   btn.textContent='AI 待核实 · '+fact.a+' → '+fact.rel+' → '+fact.b+' · '+fact.loc+' ↗'
+   btn.onclick=()=>opts.evidence(fact)
+   pane.querySelector('.readSky').append(btn)
+  }
   for(const j of r.links){
    const btn=document.createElement('button');btn.className='labRef';btn.textContent=items[j].name+'　›';btn.onclick=()=>fly(j);pane.append(btn)
   }

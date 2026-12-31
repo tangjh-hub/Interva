@@ -22,7 +22,7 @@ window.mistLab=(()=>{
   ticket++
   if(history.at(-1)?.[3]==='本机处理')history.pop()
  }
- function reset(){cancel();history=[];view=0;selected=-1}
+ function reset(){relationCache.clear();cancel();history=[];view=0;selected=-1}
  const ref=i=>'<button class="labRef" data-source="'+i+'">'+icon(2)+'<span>'+sources[i].name+'<small>'+sources[i].type+' · '+sources[i].date+'</small></span>↗</button>'
  function evidence(i){
   const s=sources[i]
@@ -132,6 +132,7 @@ window.mistLab=(()=>{
  })
  let readIndex,importFiles
  function changed(){
+  relationCache.clear()
   const b=$('refreshReal')
   if(b){b.textContent='索引已更新 · 刷新';b.classList.add('primary')}
  }
@@ -177,10 +178,44 @@ window.mistLab=(()=>{
    })
    refresh.before(tabs)
    header.querySelector('small').textContent='已核验 '+docs.length+' / '+total+' 份文件'
-   const selected=items.findIndex(r=>r.fid===focus)
-   if(focus!=null&&selected<0)notice('该文件不在本次核验范围内')
-   orbit=IntervaGalaxy.mount(root,{items,view:lens,selected,side,choose:i=>focus=items[i]?.fid??null,
-    ask:r=>local('agent',read,choose,r),original:(i,r)=>preview(r.fid,r.name,'')})
+   const batches=new Map()
+   const draw=()=>{
+    orbit?.dispose()
+    side.hidden=true
+    const fresh=makeLocalRecords(docs)
+    attachRelations(fresh,batches)
+    const selected=fresh.findIndex(r=>r.fid===focus)
+    root.querySelector('.cosmos')?.remove()
+    orbit=IntervaGalaxy.mount(root,{items:fresh,view:lens,selected,side,choose:i=>focus=fresh[i]?.fid??null,
+     ask:r=>local('agent',read,choose,r),original:(i,r)=>preview(r.fid,r.name,''),evidence:f=>preview(f.fid,f.source,f.loc)})
+   }
+   draw()
+   const ai=document.createElement('button')
+   ai.className='outline';ai.id='extractAI';refresh.before(ai)
+   const queue=[...docs].sort((a,b)=>Number(b[0]===focus)-Number(a[0]===focus))
+   async function next(){
+    ai.disabled=true;ai.textContent='AI 提取中…'
+    const idx=queue.findIndex(d=>d[0]===focus)
+    if(idx>0)queue.unshift(...queue.splice(idx,1))
+    let failed=0
+    for(const d of queue.splice(0,3)){
+     if(!valid())return
+     try{batches.set(d[0],await extractDoc(d,read,valid))}catch{failed++}
+    }
+    if(!valid())return
+    const n=[...batches.values()].reduce((sum,v)=>sum+v.length,0)
+    ai.disabled=false;ai.textContent='AI 关系 '+n+(queue.length?' · 继续':'')
+    ai.title='每批最多 3 份，优先当前文件。点击查看提取结果。'
+    if(failed)notice('有 '+failed+' 份未能提取，请检查原件或本机模型')
+    if(n&&!root.querySelector('.lookup input:focus')&&!root.querySelector('.pins .picked')&&!root.querySelector('.immersive'))draw()
+    ai.onclick=()=>{
+     draw()
+     if(queue.length)next()
+     else if(n)orbit.pick(items.length)
+     else notice('未找到可核验的关系，刷新可重试')
+    }
+   }
+   next()
   }catch{if(valid())status.textContent='本地星图读取失败，请刷新重试。'}
  }
  return {local,changed,agent,graph,reset,cancel,escape:()=>!app.hidden&&$('lab')?.classList.contains('starLab')&&orbit?.escape()}

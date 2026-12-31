@@ -12,7 +12,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     if(cmd==='local_map')return [2,docs]
     if(cmd==='local_evidence'){window.only=args.only;return [[2,docs[0][1],'第 3 行','采集网关 28000 元']]}
     if(cmd==='synthesize')return JSON.stringify({message:{content:'{"answer":"不存在","refs":[55]}'}})
-    if(cmd==='read_local')return [['第 3 行','采集网关 28000 元']]
+    if(cmd==='extract_links')return JSON.stringify({message:{content:JSON.stringify({links:[
+     {a:'张三',at:'人物',rel:'负责',b:'整理报价单',bt:'待办',line:1},
+     {a:'李四',at:'人物',rel:'负责',b:'整理报价单',bt:'待办',line:1}]})}})
+    if(cmd==='read_local')return [['第 3 行',args.id===2?'采集网关 28000 元，张三负责整理报价单':'采集网关 24000 元']]
     return []
    }}}
   })
@@ -20,6 +23,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.evaluate(()=>openMist('library'))
   await p.locator('[data-lab=graph]').click()
   const input=p.locator('.lookup input')
+  await p.getByText('AI 关系 1',{exact:true}).waitFor()
+  await input.fill('张三')
+  await input.press('Enter')
+  await p.locator('.readSky .labRef').first().click()
+  assert.match(await p.locator('dialog').innerText(),/张三/)
+  await p.keyboard.press('Escape')
   await input.fill('V2');await input.press('Enter')
   await p.getByText('询问这份文件').waitFor()
   await p.waitForTimeout(450)
