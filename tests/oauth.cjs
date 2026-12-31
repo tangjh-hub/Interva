@@ -36,10 +36,20 @@ const {verify,scopes}=require('../tools/feishu-native.cjs')
   assert.equal(result,'p2p '+(history?'历史消息':'会话列表')+' STOP · 232034')
   assert.equal(calls.length,history?3:2)
  }
- for(const [patch,reason] of [[{access_token:''},'未返回访问令牌'],[{scope:''},'未返回权限清单'],[{scope:'search:message im:chat:read'},'聊天只读'],[{scope:'search:message im:message:update'},'其他未获准'],[{refresh_token:'secret'},'含刷新令牌'],[{scope:'search:message offline_access'},'含离线权限'],[{scope:'auth:user.id:read'},'缺少所需权限']]){
+ for(const [patch,reason] of [[{access_token:''},'未返回访问令牌'],[{scope:''},'未返回权限清单'],[{scope:'search:message im:chat:unknown'},'其他未获准'],[{scope:'search:message im:message:update'},'其他未获准'],[{refresh_token:'secret'},'含刷新令牌'],[{scope:'search:message offline_access'},'含离线权限'],[{scope:'auth:user.id:read'},'缺少所需权限']]){
   let calls=0
   const result=await verify({kind:'search'},'mock',async()=>{calls++;return {access_token:'secret',scope:'search:message',...patch}})
   assert.equal(calls,1);assert(result.includes(reason));assert(!result.includes('secret'))
  }
- console.log('PASS OAuth 34')
+ for(const extra of ['', ' im:message:update',' offline_access',' other:read']){
+  let calls=0
+  const result=await verify({kind:'search',target:'test',before:50},'mock',async path=>{
+   if(path.startsWith('authen/'))return {access_token:'mock',scope:['search:message',...scopes.chats].join(' ')+extra}
+   assert.equal(path,'search/v2/message?page_size=1')
+   calls++;return {data:{items:['om_mock']}}
+  })
+  assert.equal(calls,extra?0:2)
+  assert.equal(result.startsWith('BLOCK'),!!extra)
+ }
+ console.log('PASS OAuth 38')
 })()

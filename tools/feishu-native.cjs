@@ -12,7 +12,8 @@ function blockers(token,required){
  if(got.has('offline_access'))reasons.push('含离线权限')
  if(!got.size)reasons.push('未返回权限清单')
  else if(required.some(s=>!got.has(s)))reasons.push('缺少所需权限')
- const extra=[...got].filter(s=>!required.includes(s)&&s!=='auth:user.id:read'&&s!=='offline_access')
+ const accepted=required.includes('search:message')?[...required,...modules.chats]:required
+ const extra=[...got].filter(s=>!accepted.includes(s)&&s!=='auth:user.id:read'&&s!=='offline_access')
  const known=extra.filter(s=>modules.chats.includes(s))
  if(known.length)reasons.push('附带未请求的聊天只读权限 '+known.length+' 项')
  if(extra.length>known.length)reasons.push('其他未获准权限 '+(extra.length-known.length)+' 项')
