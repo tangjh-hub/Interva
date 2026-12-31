@@ -88,10 +88,11 @@ function serve(kind){
   res.setHeader('Content-Security-Policy',"default-src 'none';style-src 'unsafe-inline';frame-ancestors 'none';form-action 'self' https://accounts.feishu.cn")
   res.setHeader('Content-Type','text/html; charset=utf-8')
   const send=(s,status=200)=>{res.statusCode=status;res.end('<meta charset=utf-8><style>body{font:16px/1.7 system-ui;margin:8vh auto;width:min(90%,580px);color:#233650}input,button{padding:12px;display:block;margin:12px 0;width:100%;font:inherit}button{background:#335fba;color:white;border:0;border-radius:12px}</style>'+s)}
-  if(req.headers.host!==new URL(origin).host||done)return send('无效请求',403)
+  if(req.headers.host!==new URL(origin).host)return send('地址不匹配，请使用自动打开的 127.0.0.1 验证页。',403)
+  if(done)return send('本次授权已处理，请勿重复提交。',409)
   const url=new URL(req.url,origin)
   if(req.method==='GET'&&url.pathname==='/'+nonce&&!session){
-   return send('<h2>序间 · 飞书只读验证</h2>'+scopes[kind].join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'><button>'+(kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
+   return send('<h2>序间 · 飞书只读验证 '+state.slice(0,5)+'</h2>'+scopes[kind].join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'><button>'+(kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
   }
   if(req.method==='POST'){
    if(url.pathname!=='/'+nonce||session)return send('页面已过期或已提交，请使用最新验证页。',403)
@@ -112,9 +113,9 @@ function serve(kind){
   let result='STOP · 未同意授权'
   try{const code=url.searchParams.get('code');if(code&&!url.searchParams.has('error'))result=await verify(session,code)}
   catch(e){result='STOP · 飞书接口失败 '+(/^\d+$/.test(e.message)?e.message:'网络或响应异常')}
-  session=null;console.log(kind,result);send(result+'。可关闭本页。');server.close()
+  session=null;console.log(kind,result);send(result+'。可关闭本页。');server.close();server.closeIdleConnections()
  })
- server.listen(18763,'127.0.0.1',()=>require('node:child_process').execFile('/usr/bin/open',[origin+'/'+nonce]))
+ server.listen(18763,'127.0.0.1',()=>{console.log('验证页编号',state.slice(0,5));require('node:child_process').execFile('/usr/bin/open',[origin+'/'+nonce])})
  setTimeout(()=>{session=null;done=true;server.close()},600000).unref()
 }
 module.exports={verify,check,scopes}
