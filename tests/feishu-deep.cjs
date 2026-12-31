@@ -44,3 +44,17 @@ const assert=require('node:assert/strict')
  }
  console.log('PASS session')
 })()
+;(async()=>{
+ const types=[]
+ const r=await verify({kind:'search',auto:true,deep:true,combined:true,before:1800000000},'mock',async(path,opts)=>{
+ if(path.includes('oauth/token'))return {access_token:'test',scope:[...scopes.chats,...scopes.search,'minutes:minutes.search:read','minutes:minutes.artifacts:read'].join(' ')}
+ if(path.includes('minutes/search'))return {data:{items:[]}}
+ if(path.startsWith('im/v1/messages/search')){
+  const b=JSON.parse(opts.body);assert.equal(b.query,'');types.push(b.filter.chat_type)
+  return {data:{items:[{message_id:'om_x'}]}}
+ }
+ return {data:{items:[{message_id:path.includes('?')?'om_y':'om_x',chat_id:'oc_x',body:{content:'test'},create_time:path.includes('?')?'1700000000000':'1710000000000'}]}}
+ })
+ assert.deepEqual(types,['p2p','group']);assert.equal(r.match(/HISTORY_OK/g).length,2);assert.match(r,/MINUTES_EMPTY_81D/)
+ console.log('PASS auto')
+})()

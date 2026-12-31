@@ -76,6 +76,28 @@ async function verify(session,code,call=api,retain){
 }
 async function runRead(session,token,call){
  const {kind,target}=session
+ if(session.auto){
+  const headers={Authorization:'Bearer '+token.access_token}
+  const results=[]
+  for(const chat_type of ['p2p','group']){
+   const time_range={start_time:new Date((session.before-27*86400)*1000).toISOString(),end_time:new Date(session.before*1000).toISOString()}
+   const body=JSON.stringify({query:'',filter:{chat_type,from_types:['user'],time_range}})
+   try{
+    const {data}=await call('im/v1/messages/search?page_size=1',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body})
+    const list=data.items??data.message_ids
+    const id=list?.[0]?.message_id??list?.[0]?.id??list?.[0]
+    const status=Array.isArray(list)&&!list.length?'EMPTY':typeof id==='string'&&/^om_[a-zA-Z0-9_-]+$/.test(id)?await probe(id,session.before,headers,call):'UNKNOWN'
+    results.push(chat_type+' '+status)
+    if(status.includes('STOP')&&!status.endsWith('232034'))return results.join(' ｜ ')
+   }catch(e){
+    results.push(chat_type+' 搜索失败 '+(/^\d+$/.test(e.message)?e.message:'响应异常'))
+    if(e.message!=='232034')return results.join(' ｜ ')
+   }
+  }
+  try{results.push(await minuteProbe(headers,call,session.before))}
+  catch(e){results.push('妙记失败 '+(/^\d+$/.test(e.message)?e.message:'响应异常'))}
+  return results.join(' ｜ ')
+ }
  if(kind==='search'){
   const results=[]
   for(const chat_type of ['p2p_chat','group_chat']){
@@ -143,7 +165,8 @@ async function history(target,before,headers,call,anchor){
  return 'HISTORY_OK · 已读取指定会话一条授权前记录'
 }
 function serve(kind){
- const combined=kind==='combined',deep=combined||kind==='deep'
+ const auto=kind==='auto'
+ const combined=auto||kind==='combined',deep=combined||kind==='deep'
  if(deep)kind='search'
  if(!Object.hasOwn(scopes,kind))throw Error('chats | p2p | group | summary')
  const nonce=random(),state=random(),verifier=random()
@@ -176,7 +199,7 @@ function serve(kind){
   if(done)return send('本次授权已处理，请勿重复提交。',409)
   const url=new URL(req.url,origin)
   if(req.method==='GET'&&url.pathname==='/'+nonce&&!session){
-   return send('<h2>序间 · 飞书只读验证 '+state.slice(0,5)+'</h2>'+(requiredFor(kind,deep,combined)).join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'>'+(deep?'<input name=groupQuery maxlength=64 placeholder="群聊专用关键词（可选，留空沿用上方关键词）">':'')+(deep?'<label><input style="width:auto;display:inline" type=checkbox name=reuse> 本轮免重复扫码（仅内存，最多 10 分钟）</label>':'')+'<button>'+(combined?'核验单聊、群聊与妙记摘要':deep?'验证单聊和群聊的正文、会话及更早历史':kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
+   return send('<h2>序间 · 飞书只读验证 '+state.slice(0,5)+'</h2>'+(requiredFor(kind,deep,combined)).join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(auto?'type=hidden':kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'>'+(deep&&!auto?'<input name=groupQuery maxlength=64 placeholder="群聊专用关键词（可选，留空沿用上方关键词）">':'')+(deep&&!auto?'<label><input style="width:auto;display:inline" type=checkbox name=reuse> 本轮免重复扫码（仅内存，最多 10 分钟）</label>':'')+'<button>'+(auto?'无关键词验证近 27 天聊天与 81 天妙记':combined?'核验单聊、群聊与妙记摘要':deep?'验证单聊和群聊的正文、会话及更早历史':kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
   }
   if(req.method==='POST'){
    if(url.pathname!=='/'+nonce||session)return send('页面已过期或已提交，请使用最新验证页。',403)
@@ -185,8 +208,8 @@ function serve(kind){
    for await(const chunk of req){body+=chunk;if(body.length>8192)return send('输入过长',400)}
    const f=new URLSearchParams(body),client_id=f.get('app')?.trim(),client_secret=f.get('secret')?.trim()
    const raw=f.get('target')?.trim()||'',target=kind==='summary'?raw.match(/\/minutes\/([a-z0-9]+)/i)?.[1]:raw
-   if(!/^cli_[a-zA-Z0-9]+$/.test(client_id||'')||!client_secret||(kind==='search'?(!raw||raw.length>64):raw&&(kind==='summary'?!target:!/^oc_[a-zA-Z0-9]+$/.test(target))))return send('请返回检查应用与样本格式',400)
-   session={kind,deep,combined,reuse:f.has('reuse'),groupQuery:f.get('groupQuery')?.trim().slice(0,64),client_id,client_secret,target,verifier,before:Math.floor(Date.now()/1000)}
+   if(!/^cli_[a-zA-Z0-9]+$/.test(client_id||'')||!client_secret||(!auto&&kind==='search'?(!raw||raw.length>64):raw&&(kind==='summary'?!target:!/^oc_[a-zA-Z0-9]+$/.test(target))))return send('请返回检查应用与样本格式',400)
+   session={kind,deep,combined,auto,reuse:!auto&&f.has('reuse'),groupQuery:f.get('groupQuery')?.trim().slice(0,64),client_id,client_secret,target,verifier,before:Math.floor(Date.now()/1000)}
    const query=new URLSearchParams({client_id,redirect_uri:redirect,state,scope:(requiredFor(kind,deep,combined)).join(' '),response_type:'code',code_challenge_method:'S256',code_challenge:crypto.createHash('sha256').update(verifier).digest('base64url')})
    res.writeHead(303,{Location:'https://accounts.feishu.cn/open-apis/authen/v1/authorize?'+query});return res.end()
   }
