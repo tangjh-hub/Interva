@@ -2,7 +2,7 @@
 const http=require('node:http'),crypto=require('node:crypto')
 const {modules}=require('./feishu-check.cjs')
 const origin='http://127.0.0.1:18763',redirect=origin+'/callback'
-const scopes={p2p:modules.p2p,group:modules.group,summary:['minutes:minutes.artifacts:read']}
+const scopes={chats:modules.chats,p2p:modules.p2p,group:modules.group,summary:['minutes:minutes.artifacts:read']}
 const random=()=>crypto.randomBytes(32).toString('base64url')
 function check(token,required){
  const got=new Set(String(token.scope||'').split(/[ ,]+/).filter(Boolean))
@@ -18,6 +18,26 @@ async function verify(session,code,call=api){
  const {kind,target,verifier,client_id,client_secret}=session
  const token=await call('authen/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id,client_secret,redirect_uri:redirect,code,code_verifier:verifier})})
  if(!check(token,scopes[kind]))return 'BLOCK · 返回权限缺失、越界或含离线授权，已停止'
+ if(kind==='chats'){
+  const headers={Authorization:'Bearer '+token.access_token}
+  const results=[]
+  for(const type of ['p2p','group']){
+   let cursor='',sample
+   try{
+    for(let page=0;page<3&&!sample;page++){
+     const params=new URLSearchParams({types:type,page_size:'20',sort_type:'ByActiveTimeDesc'})
+     if(cursor)params.set('page_token',cursor)
+     const {data}=await call('im/v1/chats?'+params,{headers})
+     sample=data.items?.find(c=>/^oc_[a-zA-Z0-9]+$/.test(c.chat_id)&&(!c.chat_status||c.chat_status==='normal')&&
+      (type==='p2p'?c.chat_mode==='p2p'&&c.p2p_target_type==='user':['topic','group'].includes(c.chat_mode)))
+     if(!data.has_more||!data.page_token)break
+     cursor=data.page_token
+    }
+    results.push(type+' '+(sample?await history(sample.chat_id,session.before,headers,call):'NO_SAMPLE · 未发现适用会话'))
+   }catch(e){results.push(type+' STOP · '+(/^\d+$/.test(e.message)?e.message:'响应异常'));break}
+  }
+  return results.join(' ｜ ')
+ }
  if(!target)return 'SCOPE_ONLY · 只读范围符合，未提供样本，未验证读取'
  const headers={Authorization:'Bearer '+token.access_token}
  if(kind==='summary'){
@@ -25,15 +45,18 @@ async function verify(session,code,call=api){
   const s=d.data?.artifacts?.summary??d.data?.summary
   return typeof s==='string'&&s.trim()?'SUMMARY_OK · 可读取摘要':'EMPTY · 未确认可读取摘要'
  }
- const q=new URLSearchParams({container_id_type:'chat',container_id:target,page_size:'1',sort_type:'ByCreateTimeDesc',end_time:String(session.before)})
+ return history(target,session.before,headers,call)
+}
+async function history(target,before,headers,call){
+ const q=new URLSearchParams({container_id_type:'chat',container_id:target,page_size:'1',sort_type:'ByCreateTimeDesc',end_time:String(before)})
  const d=await call('im/v1/messages?'+q,{headers})
  const row=d.data?.items?.[0]
  if(!row)return 'EMPTY · 无可见记录'
- if(!row.body?.content||row.deleted||row.chat_id!==target||!(Number(row.create_time)<session.before*1000))return 'UNVERIFIED · 未核实授权前有效正文'
- return 'HISTORY_OK · 已读取指定会话一条授权前记录，类型由提供者标注'
+ if(!row.body?.content||row.deleted||row.chat_id!==target||!(Number(row.create_time)>0&&Number(row.create_time)<before*1000))return 'UNVERIFIED · 未核实授权前有效正文'
+ return 'HISTORY_OK · 已读取指定会话一条授权前记录'
 }
 function serve(kind){
- if(!Object.hasOwn(scopes,kind))throw Error('p2p | group | summary')
+ if(!Object.hasOwn(scopes,kind))throw Error('chats | p2p | group | summary')
  const nonce=random(),state=random(),verifier=random()
  let session,done=false
  const server=http.createServer(async(req,res)=>{
@@ -44,7 +67,7 @@ function serve(kind){
   if(req.headers.host!==new URL(origin).host||done)return send('无效请求',403)
   const url=new URL(req.url,origin)
   if(req.method==='GET'&&url.pathname==='/'+nonce&&!session){
-   return send('<h2>序间 · 飞书只读验证</h2>'+scopes[kind].join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"><button>打开飞书只读授权</button></form>')
+   return send('<h2>序间 · 飞书只读验证</h2>'+scopes[kind].join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='chats'?'type=hidden':'')+' placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"><button>'+(kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
   }
   if(req.method==='POST'){
    if(url.pathname!=='/'+nonce||session)return send('页面已过期或已提交，请使用最新验证页。',403)
