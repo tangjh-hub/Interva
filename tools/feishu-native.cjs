@@ -60,11 +60,22 @@ async function probe(hit,before,headers,call){
   return step+' STOP '+code
  }
 }
-async function verify(session,code,call=api){
+async function verify(session,code,call=api,retain){
  const {kind,target,verifier,client_id,client_secret}=session
  const token=await call('authen/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id,client_secret,redirect_uri:redirect,code,code_verifier:verifier})})
  const reasons=blockers(token,requiredFor(kind,session.deep,session.combined))
  if(reasons.length)return 'BLOCK · '+reasons.join('、')+'，已停止'
+ const result=await runRead(session,token,call)
+ if(session.reuse&&session.deep&&retain&&!result.includes('STOP')&&Number(token.expires_in)>10){
+  const until=Date.now()+Math.min(600,Number(token.expires_in)-10)*1000
+  const auth={access_token:token.access_token}
+  const {deep,combined,before}=session
+  retain({until,retry:(target,groupQuery)=>runRead({kind,deep,combined,before,target,groupQuery,retry:true},auth,call)})
+ }
+ return result
+}
+async function runRead(session,token,call){
+ const {kind,target}=session
  if(kind==='search'){
   const results=[]
   for(const chat_type of ['p2p_chat','group_chat']){
@@ -79,7 +90,7 @@ async function verify(session,code,call=api){
    }
    results.push(chat_type+' '+(!Array.isArray(hits)?'UNKNOWN':!hits.length?'EMPTY':typeof hits[0]==='string'&&hits[0].startsWith('om_')?'ID_OK':'UNKNOWN'))
   }
-  if(session.combined&&!results.some(r=>r.includes('STOP')&&!r.endsWith('232034'))){
+  if(session.combined&&!session.retry&&!results.some(r=>r.includes('STOP')&&!r.endsWith('232034'))){
    try{results.push(await minuteProbe({Authorization:'Bearer '+token.access_token},call,session.before))}
    catch(e){results.push('妙记 STOP '+(/^\d+$/.test(e.message)?e.message:'响应异常'))}
   }
@@ -136,17 +147,36 @@ function serve(kind){
  if(deep)kind='search'
  if(!Object.hasOwn(scopes,kind))throw Error('chats | p2p | group | summary')
  const nonce=random(),state=random(),verifier=random()
- let session,done=false
+ let session,done=false,active,timer
+ const retryPath='/retry/'+random()
+ const finish=()=>{active=session=null;done=true;clearTimeout(timer);server.close();server.closeIdleConnections()}
+ const form='<form method=post action="'+retryPath+'"><p>本轮免重复扫码 · 最多 10 分钟，重试仅查询聊天</p><input name=target maxlength=64 required placeholder="单聊关键词"><input name=groupQuery maxlength=64 placeholder="群聊关键词（可选）"><button>再次验证聊天</button><button name=end value=1 formnovalidate>结束并清除本轮授权缓存</button></form>'
  const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','same-origin')
   res.setHeader('Content-Security-Policy',"default-src 'none';style-src 'unsafe-inline';frame-ancestors 'none';form-action 'self' https://accounts.feishu.cn")
   res.setHeader('Content-Type','text/html; charset=utf-8')
   const send=(s,status=200)=>{res.statusCode=status;res.end('<meta charset=utf-8><style>body{font:16px/1.7 system-ui;margin:8vh auto;width:min(90%,580px);color:#233650}input,button{padding:12px;display:block;margin:12px 0;width:100%;font:inherit}button{background:#335fba;color:white;border:0;border-radius:12px}</style>'+s)}
   if(req.headers.host!==new URL(origin).host)return send('地址不匹配，请使用自动打开的 127.0.0.1 验证页。',403)
+  if(active&&req.method==='POST'&&req.url===retryPath&&req.headers.origin===origin){
+   if(Date.now()>=active.until){send('本轮已结束');return finish()}
+   if(active.busy)return send('正在验证，请勿重复提交',409)
+   active.busy=true
+   try{
+    let body=''
+    for await(const chunk of req){body+=chunk;if(body.length>4096)throw Error()}
+    const f=new URLSearchParams(body),q=f.get('target')?.trim()
+    if(f.has('end')){send('已结束');return finish()}
+    if(!q||q.length>64||!active||Date.now()>=active.until)throw Error()
+    const result=await active.retry(q,f.get('groupQuery')?.trim().slice(0,64))
+    console.log(kind,result)
+    if(result.includes('STOP')||!active){send(result);return finish()}
+    active.busy=false;return send(result+form)
+   }catch{send('重试失败，本轮已停止');return finish()}
+  }
   if(done)return send('本次授权已处理，请勿重复提交。',409)
   const url=new URL(req.url,origin)
   if(req.method==='GET'&&url.pathname==='/'+nonce&&!session){
-   return send('<h2>序间 · 飞书只读验证 '+state.slice(0,5)+'</h2>'+(requiredFor(kind,deep,combined)).join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'>'+(deep?'<input name=groupQuery maxlength=64 placeholder="群聊专用关键词（可选，留空沿用上方关键词）">':'')+'<button>'+(combined?'核验单聊、群聊与妙记摘要':deep?'验证单聊和群聊的正文、会话及更早历史':kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
+   return send('<h2>序间 · 飞书只读验证 '+state.slice(0,5)+'</h2>'+(requiredFor(kind,deep,combined)).join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target '+(kind==='search'?'required maxlength=64 placeholder="输入单聊和群聊中出现过的普通关键词"':kind==='chats'?'type=hidden':'placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"')+'>'+(deep?'<input name=groupQuery maxlength=64 placeholder="群聊专用关键词（可选，留空沿用上方关键词）">':'')+(deep?'<label><input style="width:auto;display:inline" type=checkbox name=reuse> 本轮免重复扫码（仅内存，最多 10 分钟）</label>':'')+'<button>'+(combined?'核验单聊、群聊与妙记摘要':deep?'验证单聊和群聊的正文、会话及更早历史':kind==='chats'?'扫码并自动核验单聊与群聊各一条':'打开飞书只读授权')+'</button></form>')
   }
   if(req.method==='POST'){
    if(url.pathname!=='/'+nonce||session)return send('页面已过期或已提交，请使用最新验证页。',403)
@@ -156,7 +186,7 @@ function serve(kind){
    const f=new URLSearchParams(body),client_id=f.get('app')?.trim(),client_secret=f.get('secret')?.trim()
    const raw=f.get('target')?.trim()||'',target=kind==='summary'?raw.match(/\/minutes\/([a-z0-9]+)/i)?.[1]:raw
    if(!/^cli_[a-zA-Z0-9]+$/.test(client_id||'')||!client_secret||(kind==='search'?(!raw||raw.length>64):raw&&(kind==='summary'?!target:!/^oc_[a-zA-Z0-9]+$/.test(target))))return send('请返回检查应用与样本格式',400)
-   session={kind,deep,combined,groupQuery:f.get('groupQuery')?.trim().slice(0,64),client_id,client_secret,target,verifier,before:Math.floor(Date.now()/1000)}
+   session={kind,deep,combined,reuse:f.has('reuse'),groupQuery:f.get('groupQuery')?.trim().slice(0,64),client_id,client_secret,target,verifier,before:Math.floor(Date.now()/1000)}
    const query=new URLSearchParams({client_id,redirect_uri:redirect,state,scope:(requiredFor(kind,deep,combined)).join(' '),response_type:'code',code_challenge_method:'S256',code_challenge:crypto.createHash('sha256').update(verifier).digest('base64url')})
    res.writeHead(303,{Location:'https://accounts.feishu.cn/open-apis/authen/v1/authorize?'+query});return res.end()
   }
@@ -165,12 +195,12 @@ function serve(kind){
   if(url.searchParams.get('state')!==state)return send('授权状态不匹配，请确认使用的是本次登录页面。',403)
   done=true
   let result='STOP · 未同意授权'
-  try{const code=url.searchParams.get('code');if(code&&!url.searchParams.has('error'))result=await verify(session,code)}
+  try{const code=url.searchParams.get('code');if(code&&!url.searchParams.has('error'))result=await verify(session,code,api,value=>{if(session){active=value;clearTimeout(timer);timer=setTimeout(finish,value.until-Date.now()).unref()}})}
   catch(e){result='STOP · 飞书接口失败 '+(/^\d+$/.test(e.message)?e.message:'网络或响应异常')}
-  session=null;console.log(kind,result);send(result+'。可关闭本页。');server.close();server.closeIdleConnections()
+  session=null;console.log(kind,result);if(active)return send(result+form);send(result+'。可关闭本页。');finish()
  })
  server.listen(18763,'127.0.0.1',()=>{console.log('验证页编号',state.slice(0,5));require('node:child_process').execFile('/usr/bin/open',[origin+'/'+nonce])})
- setTimeout(()=>{session=null;done=true;server.close()},600000).unref()
+ timer=setTimeout(finish,600000).unref()
 }
 module.exports={verify,check,scopes}
 if(require.main===module)serve(process.argv[2])

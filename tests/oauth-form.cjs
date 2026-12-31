@@ -11,7 +11,7 @@ const fs=require('node:fs'),vm=require('node:vm'),http=require('node:http')
   let ready
   const url=new Promise(resolve=>ready=resolve)
   const code=fs.readFileSync('tools/feishu-native.cjs','utf8').replaceAll('18763',String(port))
-  vm.runInNewContext(code+';serve("p2p")',{require:k=>k==='node:child_process'?{execFile:(_,args)=>ready(args[0])}:k==='node:http'?{createServer:f=>server=http.createServer(f)}:require(k.startsWith('.')?'../tools/'+k:k),module:{},process:{argv:[null,null,'p2p']},URL,URLSearchParams,setTimeout,console})
+  vm.runInNewContext(code+';serve("p2p")',{require:k=>k==='node:child_process'?{execFile:(_,args)=>ready(args[0])}:k==='node:http'?{createServer:f=>server=http.createServer(f)}:require(k.startsWith('.')?'../tools/'+k:k),module:{},process:{argv:[null,null,'p2p']},URL,URLSearchParams,setTimeout,clearTimeout,console})
   const page=await b.newPage()
   const home=await url
   assert.equal((await fetch(home,{method:'POST',headers:{Origin:'null'}})).status,403)

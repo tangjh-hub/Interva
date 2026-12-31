@@ -28,3 +28,19 @@ const assert=require('node:assert/strict')
  assert.equal(r,'p2p_chat EMPTY ｜ group_chat EMPTY ｜ SUMMARY_OK')
  console.log('PASS combined')
 })()
+;(async()=>{
+ for(const reuse of [true,false]){
+  let held,exchanges=0,reads=0
+  await verify({kind:'search',deep:true,before:90,target:'sample',reuse},'mock',async path=>{
+   if(path.includes('oauth/token')){
+    exchanges++
+    return {access_token:'mock',expires_in:7200,scope:[...scopes.chats,...scopes.search].join(' ')}
+   }
+   reads++;return {data:{items:[]}}
+  },x=>held=x)
+  assert.equal(!!held,reuse)
+  if(held){assert(held.until<=Date.now()+600000);await held.retry('next')}
+  assert.equal(exchanges,1);assert.equal(reads,reuse?4:2)
+ }
+ console.log('PASS session')
+})()
