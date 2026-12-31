@@ -37,7 +37,7 @@ function serve(kind){
  const nonce=random(),state=random(),verifier=random()
  let session,done=false
  const server=http.createServer(async(req,res)=>{
-  res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer')
+  res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','same-origin')
   res.setHeader('Content-Security-Policy',"default-src 'none';style-src 'unsafe-inline';frame-ancestors 'none';form-action 'self' https://accounts.feishu.cn")
   res.setHeader('Content-Type','text/html; charset=utf-8')
   const send=(s,status=200)=>{res.statusCode=status;res.end('<meta charset=utf-8><style>body{font:16px/1.7 system-ui;margin:8vh auto;width:min(90%,580px);color:#233650}input,button{padding:12px;display:block;margin:12px 0;width:100%;font:inherit}button{background:#335fba;color:white;border:0;border-radius:12px}</style>'+s)}
@@ -46,7 +46,9 @@ function serve(kind){
   if(req.method==='GET'&&url.pathname==='/'+nonce&&!session){
    return send('<h2>序间 · 飞书只读验证</h2>'+scopes[kind].join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"><button>打开飞书只读授权</button></form>')
   }
-  if(req.method==='POST'&&url.pathname==='/'+nonce&&req.headers.origin===origin&&!session){
+  if(req.method==='POST'){
+   if(url.pathname!=='/'+nonce||session)return send('页面已过期或已提交，请使用最新验证页。',403)
+   if(req.headers.origin!==origin)return send('表单来源校验失败。请用系统浏览器打开最新验证页，勿使用旧标签页。',403)
    let body=''
    for await(const chunk of req){body+=chunk;if(body.length>8192)return send('输入过长',400)}
    const f=new URLSearchParams(body),client_id=f.get('app')?.trim(),client_secret=f.get('secret')?.trim()
@@ -56,7 +58,9 @@ function serve(kind){
    const query=new URLSearchParams({client_id,redirect_uri:redirect,state,scope:scopes[kind].join(' '),response_type:'code',code_challenge_method:'S256',code_challenge:crypto.createHash('sha256').update(verifier).digest('base64url')})
    res.writeHead(303,{Location:'https://accounts.feishu.cn/open-apis/authen/v1/authorize?'+query});return res.end()
   }
-  if(req.method!=='GET'||url.pathname!=='/callback'||!session||url.searchParams.get('state')!==state)return send('无效回调',403)
+  if(req.method!=='GET'||url.pathname!=='/callback')return send('请使用最新验证页。',404)
+  if(!session)return send('本次会话尚未提交应用信息，请使用最新验证页。',403)
+  if(url.searchParams.get('state')!==state)return send('授权状态不匹配，请确认使用的是本次登录页面。',403)
   done=true
   let result='STOP · 未同意授权'
   try{const code=url.searchParams.get('code');if(code&&!url.searchParams.has('error'))result=await verify(session,code)}
