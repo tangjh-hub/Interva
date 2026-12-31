@@ -1,0 +1,39 @@
+.lab{height:100%;display:flex;flex-direction:column;gap:15px;min-height:420px}
+.lab header small{color:#5075a5;font-weight:500}
+.lab h1{margin-top:4px}
+.lab #thread,#constellation{flex:1;min-height:0;overflow:auto;border-radius:22px;background:radial-gradient(ellipse at 60% 28%,#fdfcff,#edf5ff 66%,#e7effa);border:1px solid #739bca2b;color:#203651}
+.labIntro{margin:10% auto 0;width:min(86%,380px);text-align:center;padding:10px 0 20px}
+.labIntro>span{display:block;font-size:42px;color:#477cc6}
+.labIntro h2{font-size:22px}
+.labIntro p{margin:8px 0 21px}
+.labIntro button{display:block;width:100%;padding:11px;margin:7px 0;background:#ffffffde;border:1px solid #dae6f6;font-size:14px;color:#315988;border-radius:13px}
+.labIntro button:hover{background:#e4edff}
+#labForm{display:flex;align-items:center;padding:7px 8px 7px 16px;border:1px solid #aac0e0;border-radius:16px;gap:10px}
+#labForm:focus-within{box-shadow:0 0 0 3px #6b9fff26}
+#labForm input{flex:1;min-width:0;background:none;border:0;outline:none;color:inherit}
+#labForm button:disabled{opacity:.55}
+.labMeta{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+#thread article{margin:18px;padding:18px;border-radius:15px;background:#fff}
+#thread article p,.labQuote{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;margin:14px 0}
+#thread article button,.near button{font-size:12px;color:#315e9d;background:#e7effb;margin:6px 5px 0 0}
+#app .labRef{width:100%;text-align:left;justify-content:flex-start;padding:14px 6px;border-radius:0;border-bottom:1px solid #92adc533;gap:12px}
+.labRef span{flex:1}
+.labRef small{display:block;margin-top:4px}
+.labRef svg{color:#5483c4}
+.near{margin:10px 0 24px}
+.lenses{display:flex;align-self:flex-start;background:#7294c21f;padding:3px;border-radius:11px}
+.lenses button{padding:5px 18px;font-size:13px}
+.lenses [aria-pressed=true]{background:#fff;color:#274b79;box-shadow:0 1px 5px #7188b241}
+#constellation svg{display:block;width:100%;height:100%;min-width:460px}
+#constellation text{font:500 13px -apple-system,sans-serif;fill:#243e65;text-anchor:middle;stroke:#f5f9ff;stroke-width:4px;paint-order:stroke}
+#constellation .orb{cursor:pointer}
+
+.dark .lab #thread,.dark #constellation{background:#1d2633;color:#e6efff}
+.dark #thread article{background:#303949}
+.dark #constellation text{fill:#e6efff;stroke:#1d2633}
+#app:has(#lab) #side h2{margin:10px 0}
+#refreshReal,#viewFixture{font-size:12px;white-space:nowrap}
+#lab header{flex-wrap:wrap}
+#lab header>div:first-child{margin-right:auto}
+#thread article p,.orbDetails h2,.orbDetails p,.labRef,.cosmos .matches button,.peek{overflow-wrap:anywhere}
+#app .cosmos .pins button{max-width:260px;text-overflow:ellipsis;overflow:hidden}

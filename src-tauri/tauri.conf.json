@@ -1,0 +1,10 @@
+{
+ "productName":"Interva","version":"0.1.0","identifier":"com.interva.mist.dev",
+ "build":{"frontendDist":"../dist"},
+ "app":{"macOSPrivateApi":true,"withGlobalTauri":true,
+ "windows":[
+ {"label":"main","title":"序间","hiddenTitle":true,"titleBarStyle":"Overlay","url":"ui/desktop.html","width":1160,"height":750,"visible":false,"decorations":false,"transparent":true,"shadow":false,"dragDropEnabled":true},
+ {"label":"pet","title":"序间伙伴","width":148,"height":148,"visible":false,"focus":false,"focusable":false,"resizable":false,"decorations":false,"transparent":true,"shadow":false,"alwaysOnTop":true,"visibleOnAllWorkspaces":true,"skipTaskbar":true}
+ ],"security":{"csp":"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ipc: http://ipc.localhost","capabilities":[{"identifier":"drag","windows":["pet","main"],"permissions":["core:window:allow-start-dragging","core:event:allow-listen","core:event:allow-unlisten"]}]}},
+ "bundle":{"active":true,"targets":["app"],"icon":["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.icns","icons/icon.png"]}
+}

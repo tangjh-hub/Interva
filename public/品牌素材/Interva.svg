@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="alloy" x1="0" x2=".82" y2="1"><stop stop-color="#fdfdfd"/><stop offset=".28" stop-color="#d5d6d9"/><stop offset=".56" stop-color="#a7a9ad"/><stop offset=".8" stop-color="#d2d4d8"/><stop offset="1" stop-color="#96999f"/></linearGradient>
+<linearGradient id="lip" x2=".15" y2="1"><stop stop-color="white"/><stop offset=".52" stop-color="#ddd"/><stop offset="1" stop-color="#64666a"/></linearGradient>
+<linearGradient id="ink" x2=".4" y2="1"><stop stop-color="#393b3e"/><stop offset="1" stop-color="#0c0e10"/></linearGradient>
+<filter id="grain"><feTurbulence baseFrequency=".83" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+<clipPath id="rim"><rect x="15" y="15" width="482" height="482" rx="111"/></clipPath>
+<path id="mark" d="M128 228L235 147H401V199L128 286ZM105 309L371 223V282L265 365H105Z"/>
+</defs><rect x="11" y="11" width="490" height="490" rx="115" fill="url(#alloy)" stroke="url(#lip)" stroke-width="7"/><g clip-path="url(#rim)"><rect width="512" height="512" filter="url(#grain)" opacity=".15"/></g><use href="#mark" fill="white" transform="translate(0 2)"/><use href="#mark" fill="url(#ink)"/></svg>

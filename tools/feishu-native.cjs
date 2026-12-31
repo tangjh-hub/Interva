@@ -1,0 +1,70 @@
+// Single-use loopback verifier. No token persistence, telemetry, redirect following or raw response logging.
+const http=require('node:http'),crypto=require('node:crypto')
+const {modules}=require('./feishu-check.cjs')
+const origin='http://127.0.0.1:18763',redirect=origin+'/callback'
+const scopes={p2p:modules.p2p,group:modules.group,summary:['minutes:minutes.artifacts:read']}
+const random=()=>crypto.randomBytes(32).toString('base64url')
+function check(token,required){
+ const got=new Set(String(token.scope||'').split(/[ ,]+/).filter(Boolean))
+ return !!token.access_token&&!token.refresh_token&&required.every(s=>got.has(s))&&[...got].every(s=>required.includes(s)||s==='auth:user.id:read')
+}
+async function api(path,options){
+ const res=await fetch('https://open.feishu.cn/open-apis/'+path,{...options,redirect:'error',signal:AbortSignal.timeout(12000)})
+ const data=await res.json()
+ if(!res.ok||Number(data.code||0)!==0||data.error)throw Error(String(Number(data.code)||res.status))
+ return data
+}
+async function verify(session,code,call=api){
+ const {kind,target,verifier,client_id,client_secret}=session
+ const token=await call('authen/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id,client_secret,redirect_uri:redirect,code,code_verifier:verifier})})
+ if(!check(token,scopes[kind]))return 'BLOCK · 返回权限缺失、越界或含离线授权，已停止'
+ if(!target)return 'SCOPE_ONLY · 只读范围符合，未提供样本，未验证读取'
+ const headers={Authorization:'Bearer '+token.access_token}
+ if(kind==='summary'){
+  const d=await call('minutes/v1/minutes/'+target+'/artifacts?artifact_types=summary',{headers})
+  const s=d.data?.artifacts?.summary??d.data?.summary
+  return typeof s==='string'&&s.trim()?'SUMMARY_OK · 可读取摘要':'EMPTY · 未确认可读取摘要'
+ }
+ const q=new URLSearchParams({container_id_type:'chat',container_id:target,page_size:'1',sort_type:'ByCreateTimeDesc',end_time:String(session.before)})
+ const d=await call('im/v1/messages?'+q,{headers})
+ const row=d.data?.items?.[0]
+ if(!row)return 'EMPTY · 无可见记录'
+ if(!row.body?.content||row.deleted||row.chat_id!==target||!(Number(row.create_time)<session.before*1000))return 'UNVERIFIED · 未核实授权前有效正文'
+ return 'HISTORY_OK · 已读取指定会话一条授权前记录，类型由提供者标注'
+}
+function serve(kind){
+ if(!Object.hasOwn(scopes,kind))throw Error('p2p | group | summary')
+ const nonce=random(),state=random(),verifier=random()
+ let session,done=false
+ const server=http.createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer')
+  res.setHeader('Content-Security-Policy',"default-src 'none';style-src 'unsafe-inline';frame-ancestors 'none';form-action 'self' https://accounts.feishu.cn")
+  res.setHeader('Content-Type','text/html; charset=utf-8')
+  const send=(s,status=200)=>{res.statusCode=status;res.end('<meta charset=utf-8><style>body{font:16px/1.7 system-ui;margin:8vh auto;width:min(90%,580px);color:#233650}input,button{padding:12px;display:block;margin:12px 0;width:100%;font:inherit}button{background:#335fba;color:white;border:0;border-radius:12px}</style>'+s)}
+  if(req.headers.host!==new URL(origin).host||done)return send('无效请求',403)
+  const url=new URL(req.url,origin)
+  if(req.method==='GET'&&url.pathname==='/'+nonce&&!session){
+   return send('<h2>序间 · 飞书只读验证</h2>'+scopes[kind].join('<br>')+'<p>仅使用新建应用。确认后台无写权限、无审批要求。密钥只在本机内存处理并提交给飞书。授权页如含额外权限请关闭。</p><form method=post action="/'+nonce+'" autocomplete=off><input required name=app placeholder="新应用 App ID"><input required name=secret type=password autocomplete=new-password placeholder="新应用 App Secret"><input name=target placeholder="'+(kind==='summary'?'妙记链接':'已知测试会话 chat_id（oc_ 开头）')+'，留空只验证授权"><button>打开飞书只读授权</button></form>')
+  }
+  if(req.method==='POST'&&url.pathname==='/'+nonce&&req.headers.origin===origin&&!session){
+   let body=''
+   for await(const chunk of req){body+=chunk;if(body.length>8192)return send('输入过长',400)}
+   const f=new URLSearchParams(body),client_id=f.get('app')?.trim(),client_secret=f.get('secret')?.trim()
+   const raw=f.get('target')?.trim()||'',target=kind==='summary'?raw.match(/\/minutes\/([a-z0-9]+)/i)?.[1]:raw
+   if(!/^cli_[a-zA-Z0-9]+$/.test(client_id||'')||!client_secret||(raw&&(kind==='summary'?!target:!/^oc_[a-zA-Z0-9]+$/.test(target))))return send('请返回检查应用与样本格式',400)
+   session={kind,client_id,client_secret,target,verifier,before:Math.floor(Date.now()/1000)}
+   const query=new URLSearchParams({client_id,redirect_uri:redirect,state,scope:scopes[kind].join(' '),response_type:'code',code_challenge_method:'S256',code_challenge:crypto.createHash('sha256').update(verifier).digest('base64url')})
+   res.writeHead(303,{Location:'https://accounts.feishu.cn/open-apis/authen/v1/authorize?'+query});return res.end()
+  }
+  if(req.method!=='GET'||url.pathname!=='/callback'||!session||url.searchParams.get('state')!==state)return send('无效回调',403)
+  done=true
+  let result='STOP · 未同意授权'
+  try{const code=url.searchParams.get('code');if(code&&!url.searchParams.has('error'))result=await verify(session,code)}
+  catch(e){result='STOP · 飞书接口失败 '+(/^\d+$/.test(e.message)?e.message:'网络或响应异常')}
+  session=null;console.log(kind,result);send(result+'。可关闭本页。');server.close()
+ })
+ server.listen(18763,'127.0.0.1',()=>require('node:child_process').execFile('/usr/bin/open',[origin+'/'+nonce]))
+ setTimeout(()=>{session=null;done=true;server.close()},600000).unref()
+}
+module.exports={verify,check,scopes}
+if(require.main===module)serve(process.argv[2])

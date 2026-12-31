@@ -1,0 +1,22 @@
+.sourceNote{padding:6px 14px;color:var(--ink)}
+#localCount{font-size:13px;color:var(--shade);padding:4px 0 10px}
+#hits .localHit{display:block;text-align:left;padding:16px;width:100%}
+#hits .localHit p,#hits .localHit small{display:block;margin:6px 0 0 44px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hits .localHit.selected{background:#527fc719;border-radius:13px}
+.localEmpty{text-align:center;margin:12vh auto}
+.localEmpty svg{width:42px;height:42px;color:#6586b4;margin-bottom:15px}
+.localEmpty p{margin:10px 0 20px}
+#side section{overflow-wrap:anywhere}
+#localBody{margin-top:18px}
+#localBody section{padding:10px;margin:5px 0;border-radius:10px}
+#localBody p{white-space:pre-wrap;overflow-wrap:anywhere}
+#localBody .matched{background:#6598ee24}
+#pendingList{max-height:42vh;overflow:auto;margin:14px 0}
+#pendingList div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#pendingList small{flex:none;max-width:55%}
+#compareBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;margin-bottom:16px;background:#7292c721;border-radius:14px;overflow-wrap:anywhere}
+#compareBar button{flex:none}
+#localBody button:disabled{opacity:.45;cursor:default}
+#review .moneyDelta{margin:12px 0 6px;font-size:18px;color:inherit}
+#review .sources{overflow-wrap:anywhere}
+#side .outline.full{margin-top:12px}

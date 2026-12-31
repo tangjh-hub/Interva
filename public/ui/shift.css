@@ -1,0 +1,10 @@
+#work{max-width:1180px;margin:auto}#work .report{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#172957,#4653a0 55%,#367d9c);color:white;border-radius:19px;padding:24px 28px;margin:20px 0}
+#work .report small{color:#dae6ff}#work .report h2{font-size:23px;margin:9px 0}#work .outline{background:transparent}
+.dayGrid{display:grid;grid-template-columns:1.45fr 1fr;gap:22px;margin:20px 0}.dayRow{width:100%;text-align:left;padding:18px 12px;gap:14px;border-radius:14px}.square{background:#3785f1;color:white;border-radius:11px;padding:9px 12px}
+#dayProof{border:1px solid #8282a533;border-radius:18px;padding:22px;background:#8888aa0a}#dayProof h2{margin-top:18px}#dayProof p{font-size:15px}
+#restLayer,.rest #menu,.rest #app,.rest #panel{display:none!important}
+.rest #restLayer{display:grid!important;position:fixed;inset:0;place-items:center;pointer-events:none}
+#restLayer .glass{padding:35px;pointer-events:auto}#restLayer h1{font-size:30px;margin-top:15px}#restLayer .row{margin:24px 0}
+.rest #scene{filter:brightness(.65) saturate(.95) hue-rotate(18deg)!important;pointer-events:none}
+#options{max-height:37vh}
+@media(max-width:1030px){.dayGrid{grid-template-columns:1fr}.dayRow{padding:10px}}

@@ -1,0 +1,19 @@
+#review{max-width:1200px;margin:auto;--edge:#8282a533;--bg:#8888aa0b}
+#review .report{border-radius:19px;background:radial-gradient(ellipse at 90% 150%,#46adc4,transparent 50%),radial-gradient(ellipse at 55% 0,#6b5aba,transparent 56%),linear-gradient(117deg,#171932,#33376c);color:white;padding:22px 26px;margin:20px 0 16px;position:relative;overflow:hidden;isolation:isolate;font-size:13px}
+.report:after{content:"";position:absolute;width:340px;height:340px;right:-45px;top:15px;border-radius:50%;border:1px solid #ffffff48;box-shadow:0 0 0 25px #ffffff0d,0 0 0 54px #ffffff10,0 0 0 83px #ffffff09;z-index:-1}
+.report:before{content:"";position:absolute;width:7px;height:7px;right:240px;top:15px;background:white;border-radius:50%;box-shadow:0 0 18px 5px #98d6ff,105px 33px 1px #ffffffdf,-115px 81px 1px #f3cb9b;z-index:-1}
+#review .report small{color:#dcdefd}#review .report h2{font-size:26px;margin:6px 0}#review .report button{margin-top:14px;background:#ffffff19;padding:6px 12px;font-size:12px}#review .report button:hover{background:#ffffff40}
+.sources,.reviewGrid{display:grid;gap:15px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);margin:12px 0;align-items:center}
+.sources>div,#proof,.sheet{padding:14px 18px;border:1px solid var(--edge);border-radius:15px;background:var(--bg);overflow-wrap:anywhere}
+.sources h3{margin:4px 0}.sources .link{padding:3px 0 0}
+.reviewGrid{grid-template-columns:minmax(0,1fr) 245px;align-items:start}
+.sheet{padding:0;overflow:auto;max-height:430px}
+#review table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;font-size:13px;text-align:left}
+#review th,#review td{padding:13px 10px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere;white-space:pre-wrap}
+#review th:first-child{width:114px}#review th button{padding:2px}
+#review thead th{position:sticky;top:0;background:#eeeff7;color:#505673;font-size:12px}
+#review tbody tr{cursor:pointer}#review tbody tr:hover,#review .current{background:color-mix(in srgb,var(--p) 10%,transparent)}
+#review .current th{box-shadow:inset 3px 0 var(--p)}
+#proof small{display:block;margin-top:13px}#proof p{margin:3px 0;white-space:pre-wrap}#proof button{font-size:12px;padding:0}
+#review .outline{background:transparent}
+@media(max-width:1110px){.reviewGrid{grid-template-columns:1fr}#review .report:before{display:none}}

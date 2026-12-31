@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>序间伙伴</title>
+<link rel="stylesheet" href="/ui/desktop.css">
+<style>
+html,body{background:transparent}
+#buddy{inset:0;transform:none;width:100%;height:100%}
+#buddy button{appearance:none;-webkit-appearance:none;filter:none;border:0;outline-offset:-5px;box-shadow:none;background:transparent;margin:0;padding:0;height:100%} #buddy button:focus-visible{outline:2px solid #3472cb;border-radius:35%}
+#buddy svg,#buddy img{animation-duration:5s}
+#buddy button{position:relative;min-width:0;min-height:0}
+#buddy canvas{
+ position:absolute;inset:0;margin:auto;pointer-events:none;
+ width:calc(96vmin * 12 / 13);height:96vmin;object-fit:contain;
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<script src="/ui/atlas.js"></script><div id="root"></div><script type="module" src="/pet.tsx"></script></html>

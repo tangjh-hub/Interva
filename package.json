@@ -1,0 +1,27 @@
+{
+  "name": "interva",
+  "version": "0.1.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run mac && INTERVA_SMOKE=1 src-tauri/target/debug/bundle/macos/Interva.app/Contents/MacOS/interva",
+    "build": "tsc --noEmit && vite build && node tools/galaxy.mjs",
+    "mac": "npm run build && tauri build --debug --bundles app",
+    "dev": "npm run build && tauri dev",
+    "tauri": "tauri"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

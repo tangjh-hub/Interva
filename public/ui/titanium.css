@@ -1,0 +1,82 @@
+body{--ink:#202225;--glass:#f1f2f4da;--line:#10151d1c;--metal:linear-gradient(133deg,#f8f9fa,#d1d3d6 35%,#f7f8fa 78%,#c9cbd0);--shade:#585c63}
+body:is([data-skin="0"],[data-skin="2"]) #scene{filter:grayscale(1)!important;background:#858990}
+body[data-skin="2"] #scene,body.rest #scene{filter:grayscale(1) brightness(.58)!important}
+#scene:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#fff4,transparent 45%,#0002)}
+#menu{color:#17181a;background:#ebecef9c}#app,dialog,.glass{box-shadow:0 30px 80px #090c1245,0 4px 12px #10131818,inset 0 1px 1px #fff9;backdrop-filter:blur(34px) saturate(.45)}
+#app{background:linear-gradient(145deg,#fafbfcbf,#c4c7cbdb 48%,#e2e4e7dc);inset:5.6% 3% 3.5%}
+#app main,#app aside{background:#fcfcfdef}#app aside{background:#f7f8f9eb}
+#app nav{background:linear-gradient(130deg,#ffffff3b,transparent 48%,#fff3)}.logo{letter-spacing:.5px}
+.logo img{filter:drop-shadow(0 2px 2px #0002)}
+nav button,.bar,.muted,.snippet,p,small,.tag{color:var(--shade)}
+nav button.on,#app .selected,.on{background:#383c4512;box-shadow:inset 0 1px 1px #080d1814;color:var(--ink)}
+em,kbd,.drop{background:#e3e5e9;color:#35393e;border-color:#999ea5}
+#app .query{background:#fff;box-shadow:0 2px 5px #00000008,inset 0 1px 4px #0001}
+#app .query:focus-within,button:focus-visible{outline:2px solid #858991}
+.primary,#options .active{background:linear-gradient(#45474b,var(--p));color:white;box-shadow:0 2px 4px #0002,inset 0 1px #ffffff36}
+button:hover,.primary:hover{background:#777b8426;color:inherit}.primary:hover{background:#17191d;color:white}
+#options .tile,.square,.file{background:linear-gradient(145deg,#696e74,#22252a)!important;box-shadow:inset 0 1px #fff8,0 2px 4px #0001}
+#work .report,#review .report{background:radial-gradient(ellipse at 85% -65%,#c2c5ca,transparent 57%),linear-gradient(122deg,#17181b,#414449 64%,#282a2d);box-shadow:inset 0 1px 2px #ffffff85,0 5px 12px #0001}
+#work .report small,#review .report small{color:#e4e5e7}.report:before{box-shadow:0 0 20px 5px white,105px 33px 1px #fff9,-115px 81px 1px #fffa}
+#work .report button,#review .report button{border:1px solid #fff2;color:#fff}
+#review thead th,.stage,#app .stage{background:var(--metal);color:#323539}
+#dayProof,#proof,.sources>div,.sheet{background:linear-gradient(134deg,#fff,#f1f2f4);box-shadow:0 3px 10px #1d283006}
+#lookupDay{padding:10px 14px}#app .card .file,nav i,main i{filter:grayscale(1)}mark{background:#dfe3e8;color:#141619}
+#galaxy{filter:grayscale(1);background:radial-gradient(ellipse at 38% 45%,#373a3f,#111216 70%)}#galaxy .star text{stroke:#24262a}
+#galaxy footer i:nth-child(1){border:1px solid #fff}
+#app nav section{color:var(--shade)!important}
+.dark{--glass:#25272be8!important;--ink:#f5f6f7!important;--shade:#bcbfc4;--metal:linear-gradient(125deg,#52555a,#292b30)}
+.dark #app{background:#24262adf;border-color:#ffffff45}.dark #app main,.dark #app aside,.dark #app nav{background:#191b1ed9}
+body.dark #app :is(#dayProof,#proof,.sources>div,.sheet,.query,#lookupDay,.stage,.drop,.outline),body.dark dialog :is(input,select){background:#2b2e32;color:#f2f3f4}
+.dark #app .link,.dark #app .purple,.dark #app th,.dark #app kbd{color:#eceff1}
+.dark #menu img{filter:invert(1)}.dark #app .on,.dark #app .selected{background:#ffffff1f}.dark #app .primary{color:#fff}
+body.dark #app :is(small,p,.snippet,nav button){color:#c3c6cb}
+.dark #app .paper small{color:#54575b}
+#panel{top:43%}#options{max-height:46vh}#options button{padding:7px 14px}
+@media(max-height:780px){#options{max-height:40vh}#options button{padding:4px 12px}}
+#app nav button:not(.lights button){padding-block:7px}
+#app nav small{margin-top:14px}
+#bubble:empty{display:none}
+#galaxy footer span:nth-child(2) i{border-radius:2px}
+#galaxy footer span:nth-child(3) i{border-radius:1px;transform:rotate(45deg)}
+#galaxy footer span:nth-child(4) i{background:none!important}
+#app nav section small{margin-top:5px}
+#app .paper .stamp{color:#65666799}
+/* 晨雾 */
+body:not(.dark){--ink:#202e40;--shade:#526278;--glass:#fffffff0}
+body[data-skin="0"] #scene,body.rest:not(.dark) #scene{filter:saturate(.77) brightness(1.08)!important}
+body:not(.dark) #scene:after{background:linear-gradient(145deg,#fff4,transparent 70%)}
+body:not(.dark) #menu{background:#ffffff85}
+body:not(.dark) #app{background:linear-gradient(132deg,#f9fcffdb,#e7effaf5 45%,#fffbf9f5);backdrop-filter:blur(36px)}
+body:not(.dark) #app main{background:#ffffffed}
+body:not(.dark) #app nav{background:linear-gradient(155deg,#f8fbff99,#e0edf688)}
+body:not(.dark) :is(#work,#review) .report{background:radial-gradient(ellipse at 93% 18%,#fff7e3,transparent 34%),linear-gradient(118deg,#eef6ff,#d3e5ff 51%,#d6dcfa 73%,#fee4d6);color:#203754;box-shadow:inset 0 0 0 1px #55739416}
+body:not(.dark) :is(#work,#review) .report small{color:#435972}
+body:not(.dark) :is(#work,#review) .report button{background:#ffffffae;color:#294b75;border-color:#fff}
+body:not(.dark) .report:after{border:1px solid #fff;box-shadow:0 0 0 23px #ffffff38,0 0 0 48px #ffffff30,0 0 0 74px #ffffff1e}
+body:not(.dark) :is(.primary,#options .active){background:linear-gradient(150deg,#5079c1,var(--p));color:white}
+body:not(.dark) :is(.on,#app .selected,#app nav .on){background:#dfebff;color:#255299;box-shadow:none}
+body:not(.dark) :is(#dayProof,#proof,.sources>div,.sheet){background:linear-gradient(146deg,#fff,#f6f9fe);border-color:#dce5f2}
+body:not(.dark) #app .square,body:not(.dark) #app .file,body:not(.dark) #options .tile{background:revert-layer;box-shadow:0 2px 5px #22384a13;filter:none}
+body:not(.dark) #app .file{background:var(--c)!important}
+body:not(.dark) #app .square{background:#367adb!important}
+body:not(.dark) #app .dayRow:nth-child(n+3) .square{background:#137e9e!important}
+body:not(.dark) #app :is(nav,main) i{filter:none}
+body:not(.dark) #options .tile{background:#5077ac!important}
+body:not(.dark) #options .active .tile{background:#ffffff2b!important}
+body:not(.dark) #galaxy{filter:none;background:radial-gradient(ellipse at 32% 52%,#deecff,#f4f6ff 53%,#fffaf5);color:#23354f}
+body:not(.dark) #galaxy :is(small,p,footer){color:#485b75}
+body:not(.dark) #galaxy :is(#evidence,#tabs,.zoom){background:#ffffffac;border-color:#d8e0ef}
+body:not(.dark) #galaxy :is(.picked,button:hover){background:#dee9fc;color:#254b87}
+body:not(.dark) #galaxy :is(.star text,.edgeTitle){stroke:#f4f7ff;fill:#263957}
+body:not(.dark) #world>path{stroke:#5578ae}
+body:not(.dark) #world .star circle[fill^="url"]{opacity:.58}
+body:not(.dark) #galaxy .star circle:nth-child(3){stroke:#36455870;stroke-width:1.5}
+body:not(.dark) #galaxy #evidence .primary{color:#fff}
+body:not(.dark) #galaxy #evidence .primary:hover{background:#395c9f}
+body:not(.dark) #evidence section{border-color:#dbe5f0}
+body:not(.dark) #evidence small[style]{color:#345798!important}
+body:not(.dark) #galaxy #tipG path{fill:#5578ae}
+body:not(.dark) #skyfield svg>g[pointer-events="none"] circle{fill:#779fce}
+body:not(.dark) #skyfield .star:focus-visible .ring{stroke:#184884}
+body:not(.dark) dialog::backdrop{background:#4f648c35}
+body:not(.dark) #app .stage,body:not(.dark) #review thead th{background:#eef4fa}

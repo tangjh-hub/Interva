@@ -1,0 +1,46 @@
+html,body{background:transparent}
+#scene,#sky{display:none}
+#menu{border-radius:14px 14px 0 0;background:#edf3fb}
+#menu small{white-space:nowrap}
+#app{inset:34px 0 0;border-radius:0 0 18px 18px}
+#app:not([hidden]){background-color:#eef3fb}
+body:has(#panel:not([hidden])) #menu,body:not(.rest) #buddy{display:none}
+body.rest #buddy{bottom:12%!important;top:auto!important;left:50%!important;transform:translateX(-50%)!important}
+#panel.glass{
+ top:48%;transform:translate(-50%,-50%);animation:none;width:min(640px,calc(100vw - 84px));
+ border-radius:31px;border:1px solid #ffffffbf;background:linear-gradient(125deg,#fffffff9,#f5f7faf7);
+ box-shadow:0 0 0 .5px #151e302e,0 1px 4px #17273a12,0 7px 18px #1321371f;
+ color:#282b31
+}
+#panel #searchbar{margin:0 18px;padding:14px 3px;gap:13px;border-color:#2023341a}
+#panel #ask{font-size:22px;letter-spacing:-.45px}
+#ask::placeholder{color:#83858a}
+#panel #searchbar svg{color:#76787e}
+#panel kbd{background:#83888e14;border:none;box-shadow:none;color:inherit}
+#panel #options{padding:8px 10px;max-height:calc(100vh - 206px);scrollbar-width:none}
+#panel #options button{min-height:49px;border-radius:17px;padding:6px 13px;gap:14px;box-shadow:none;color:inherit;font-weight:500}
+#panel #options button:hover{background:#7d838f12}
+#panel #options button.active{background:#85889030;color:inherit;box-shadow:none}
+#panel #options small{color:inherit;opacity:.63;font-size:13px}
+body #panel #options button .tile{background:linear-gradient(150deg,var(--tone),color-mix(in srgb,var(--tone),#17253e 18%))!important;box-shadow:inset 0 1px #fff4,0 2px 4px #0001;border-radius:9px}
+#panel #foot{border-color:#80858e22;padding:10px 22px;color:inherit;opacity:.68}
+.dark #panel.glass,.dark #menu{background:#262831fa;color:#eee}
+#petList{display:flex;gap:6px;flex-wrap:wrap}
+#petList button{max-width:100%;overflow-wrap:anywhere}
+#petList canvas{width:36px;height:39px}
+#dlg{max-height:88vh;overflow:auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#panel #searchbar:focus-within{box-shadow:none;border-bottom:1px solid #2023341a} #panel #searchbar:focus-within svg{color:#4069a7}
+/* Reserve the leading space for the native macOS controls. */
+#menu{padding-inline:84px 18px;white-space:nowrap;border-radius:0;box-sizing:border-box}
+#menu>span:empty{flex:1 1 0;min-inline-size:0}
+#menu #clock{margin-inline-start:auto}
+@media(max-width:920px){#menu #clock{display:none}}
+@media(max-width:760px){#menu small,#menu #hot{display:none}}
+
+body.direct-settings :is(#menu,#restLayer,#buddy){display:none!important}
+.direct-settings #dlg::backdrop{background:transparent!important}
+#dlg[open]{overscroll-behavior:contain}
+#dlg[open] header{position:sticky;top:-25px;z-index:2;background:inherit;padding-block:6px}
+#dlg[open] button[data-dismiss].primary{position:sticky;bottom:0;z-index:1}
+#dlg[open] button[data-dismiss]:focus-visible{outline:2px solid #4873b3;outline-offset:2px}

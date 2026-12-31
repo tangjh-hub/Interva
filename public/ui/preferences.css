@@ -1,0 +1,53 @@
+body[data-skin="1"]{--tint:#deefe6;--tone:#28685b}
+body[data-skin="3"]{--tint:#f9e6eb;--tone:#994d68}
+body:is([data-skin="1"],[data-skin="3"]) #app nav{background:linear-gradient(#fff,var(--tint))!important}
+body:is([data-skin="1"],[data-skin="3"]) #menu,body:is([data-skin="1"],[data-skin="3"]) #app nav .on{background:var(--tint)!important;color:var(--tone)}
+#dlg[open]:has(.prefBody){
+ --fg:#192b40;--muted:#607086;--tile:#fff;--line:#142e4b18;--selected:#e9f1ff;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ width:min(594px,93vw);height:min(530px,91vh);max-height:91vh;overflow:hidden;padding:0;
+ background:linear-gradient(145deg,#fbfdff,#f0f4fa);color:var(--fg);border:1px solid #607fa126;border-radius:23px;
+ box-shadow:0 12px 30px #21354c23,0 2px 5px #21354c13;
+}
+body.dark #dlg[open]:has(.prefBody){--fg:#edf2fa;--muted:#b8c5d8;--tile:#323944;--line:#ffffff21;--selected:#344d76;background:#252a32}
+#dlg:has(.prefBody) header,.prefFooter{position:static;display:flex;align-items:center;justify-content:space-between;padding:10px 23px;background:none}
+#dlg:has(.prefBody) header{border-bottom:1px solid var(--line)}
+#dlg:has(.prefBody) header button{padding:5px;border-radius:50%;background:#8394ac18;color:inherit}
+#dlg:has(.prefBody) h2{font-size:17px}
+.prefFooter{border-top:1px solid var(--line)}
+.prefFooter .primary{padding:6px 25px;border-radius:10px;font-size:13px}
+.prefBody{padding:12px 23px 4px;overflow:auto;scrollbar-width:thin}
+#dlg:has(.prefBody) small{color:var(--muted);font-size:11px}
+.prefTitle,.tools,.prefRows label{display:flex;align-items:center}
+.prefTitle{justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:7px}
+.tools{gap:8px}
+.tools button{padding:3px 6px;font-size:12px;color:var(--p);font-weight:500}
+.dark .tools button{color:#aecaff}
+.themes,#dlg #petList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.themes{margin-bottom:12px}
+.themes button,#dlg #petList button{background:var(--tile);color:var(--fg);border:1px solid var(--line);font-size:12px;border-radius:12px;gap:5px;padding:5px;overflow:hidden;text-shadow:none}
+.themes button{display:grid;grid-template-columns:1fr}
+.prefBody button[aria-pressed=true],#dlg #petList button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px #5487d6;background:var(--selected);font-weight:600}
+.prefBody button[aria-pressed]:hover{border-color:#6792ce!important}
+.mini{--a:#b7d8ff;--b:#e7f2fd;--c:#779dd6;background:linear-gradient(124deg,var(--a),var(--b));border-radius:8px;height:41px;display:grid;place-items:end center;overflow:hidden}
+.themes button:nth-child(2) .mini{--a:#76b9a2;--b:#e0f2db;--c:#498e7f}
+.themes button:nth-child(3) .mini{--a:#313945;--b:#788698;--c:#53637e}
+.themes button:nth-child(4) .mini{--a:#edb0c0;--b:#ffe9db;--c:#bf7788}
+.mini span{width:70%;height:31px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,var(--b) 29%,#fff 29%);box-shadow:0 1px 6px #24375425;position:relative}
+.mini span:before,.mini span:after{content:"";position:absolute;top:7px;left:6%;width:17%;height:4px;border-radius:4px;background:var(--c)}
+.mini span:after{left:36%;width:52%;background:var(--b);box-shadow:0 8px var(--b),0 16px var(--b)}
+#dlg #petList button :is(canvas,svg,img){width:36px;height:39px;object-fit:contain;flex:none}
+#petStatus{display:block;margin:5px 0 8px}
+.prefRows{border-radius:13px;background:var(--tile);padding:0 13px;border:1px solid var(--line)}
+.prefRows label{margin:0!important;padding:3px 0!important;min-height:36px;font-size:13px;color:var(--fg)!important;gap:12px}
+.prefRows label+label{border-top:1px solid var(--line)}
+.prefRows input,.prefRows select{margin:0 0 0 auto!important;padding:0!important;accent-color:var(--p);width:auto;border:none;box-shadow:none}
+.prefRows input[type=range]{width:44%}
+.prefRows output{min-width:50px;color:var(--muted);font-size:12px}
+.prefRows input[type=color]{height:24px;width:32px;background:transparent}
+.prefRows input[type=checkbox]{appearance:none;width:34px;height:20px;background:#9eaaba!important;border-radius:12px;cursor:pointer}
+.prefRows input[type=checkbox]:checked{background:#4b81d2!important}
+.prefRows input[type=checkbox]:before{content:"";display:block;width:16px;height:16px;border-radius:50%;margin:2px;background:white}
+.prefRows input:checked:before{transform:translateX(14px)}
+.prefRows select{font-size:13px;color:inherit}
+.prefRows :focus-visible{outline:2px solid #5687d8}
