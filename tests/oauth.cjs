@@ -19,5 +19,16 @@ const {verify,scopes}=require('../tools/feishu-native.cjs')
    assert.match(r,extra?/^BLOCK/:/^(SUMMARY|HISTORY)_OK/)
   }
  }
- console.log('PASS OAuth 20')
+ for(const history of [false,true]){
+  const calls=[]
+  const result=await verify({kind:'chats'},'test',async(path,opts)=>{
+   calls.push(path)
+   if(opts.method==='POST')return {scope:scopes.chats.join(' '),access_token:'mock'}
+   if(history&&path.startsWith('im/v1/chats?'))return {data:{items:[{chat_id:'oc_mock',chat_mode:'p2p',p2p_target_type:'user'}]}}
+   throw Error('232034')
+  })
+  assert.equal(result,'p2p '+(history?'历史消息':'会话列表')+' STOP · 232034')
+  assert.equal(calls.length,history?3:2)
+ }
+ console.log('PASS OAuth 22')
 })()

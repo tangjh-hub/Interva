@@ -22,7 +22,7 @@ async function verify(session,code,call=api){
   const headers={Authorization:'Bearer '+token.access_token}
   const results=[]
   for(const type of ['p2p','group']){
-   let cursor='',sample
+   let cursor='',sample,stage='会话列表'
    try{
     for(let page=0;page<3&&!sample;page++){
      const params=new URLSearchParams({types:type,page_size:'20',sort_type:'ByActiveTimeDesc'})
@@ -33,8 +33,9 @@ async function verify(session,code,call=api){
      if(!data.has_more||!data.page_token)break
      cursor=data.page_token
     }
+    if(sample)stage='历史消息'
     results.push(type+' '+(sample?await history(sample.chat_id,session.before,headers,call):'NO_SAMPLE · 未发现适用会话'))
-   }catch(e){results.push(type+' STOP · '+(/^\d+$/.test(e.message)?e.message:'响应异常'));break}
+   }catch(e){results.push(type+' '+stage+' STOP · '+(/^\d+$/.test(e.message)?e.message:'响应异常'));break}
   }
   return results.join(' ｜ ')
  }
